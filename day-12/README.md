@@ -38,14 +38,26 @@ Monitoring reported an issue in Stratos Datacenter: one of the app servers is un
    ```
    The logs showed that port `5004` was already occupied by another service (`sendmail`).
 
-4. **Stop/disable `sendmail` and restart `httpd`:**
+4. **Check which running process and PID is using port `5004`:**
+   ```bash
+   sudo ss -tlnp | grep :5004
+   ```
+   This confirmed `sendmail` was listening on port `5004`.
+
+5. **Test raw TCP connection reachability (optional):**
+   ```bash
+   telnet 127.0.0.1 5004
+   telnet stapp01 5004
+   ```
+
+6. **Stop/disable `sendmail` and restart `httpd`:**
    ```bash
    sudo kill <PID>
    sudo systemctl disable --now sendmail
    sudo systemctl restart httpd
    ```
 
-5. **Check and update the firewall rules:**
+7. **Check and update the firewall rules:**
    ```bash
    sudo systemctl is-active firewalld && sudo firewall-cmd --zone=public --add-port=5004/tcp --permanent && sudo firewall-cmd --reload
    ```
@@ -56,7 +68,7 @@ Monitoring reported an issue in Stratos Datacenter: one of the app servers is un
    sudo iptables -I INPUT 5 -p tcp --dport 5004 -j ACCEPT && sudo iptables-save | sudo tee /etc/sysconfig/iptables >/dev/null
    ```
 
-6. **Verify from the jump host:**
+8. **Verify from the jump host:**
    ```bash
    curl http://stapp01:5004
    curl http://stapp02:5004
